@@ -1,0 +1,2397 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>game kijot</title>
+
+<style>
+*{
+ margin:0;
+ padding:0;
+ box-sizing:border-box;
+ user-select:none;
+ -webkit-user-select:none;
+}
+body{
+ overflow:hidden;
+ background:#050713;
+ font-family:Arial,sans-serif;
+ touch-action:none;
+ color:white;
+}
+canvas{
+ display:block;
+}
+#speedLines{
+ position:fixed;
+ inset:0;
+ pointer-events:none;
+ z-index:4;
+ opacity:0;
+ transition:opacity 0.2s ease;
+ background:radial-gradient(circle at center, transparent 50%, rgba(0,246,255,0.22) 84%, rgba(255,38,185,0.38) 100%);
+ box-shadow:inset 0 0 65px rgba(0,239,255,0.48);
+}
+#overdriveBanner{
+ position:fixed;
+ top:15%;
+ width:100%;
+ text-align:center;
+ font-size:15px;
+ font-weight:900;
+ letter-spacing:4px;
+ color:#ffdc43;
+ text-shadow:0 0 14px #ff26b9;
+ z-index:6;
+ pointer-events:none;
+ opacity:0;
+ transition:opacity 0.25s ease;
+}
+#hud{
+ position:fixed;
+ top:12px;
+ left:12px;
+ right:12px;
+ display:none;
+ justify-content:space-between;
+ align-items:flex-start;
+ z-index:5;
+ pointer-events:none;
+}
+.panel{
+ background:rgba(5,10,25,.82);
+ border:1px solid #00eaff88;
+ border-radius:12px;
+ padding:10px 13px;
+ box-shadow:0 0 15px #00d9ff22;
+ backdrop-filter:blur(5px);
+}
+.brand{
+ color:#00efff;
+ font-size:11px;
+ font-weight:bold;
+ letter-spacing:2px;
+}
+.value{
+ font-size:22px;
+ font-weight:900;
+ margin-top:3px;
+}
+.small{
+ color:#a9c7d4;
+ font-size:10px;
+ margin-top:3px;
+}
+.badges{
+ margin-top:5px;
+ display:flex;
+ flex-wrap:wrap;
+ gap:4px;
+}
+.badge{
+ display:inline-block;
+ padding:2px 7px;
+ border-radius:999px;
+ font-size:9.5px;
+ font-weight:bold;
+ opacity:0;
+ transition:opacity 0.15s ease;
+}
+#modeHudBadge{
+ opacity:1;
+ background:rgba(0,238,255,0.16);
+ border:1px solid #00eaff;
+ color:#00efff;
+}
+#comboBadge{
+ background:rgba(255,40,181,0.24);
+ border:1px solid #ff4bce;
+ color:#ff77da;
+}
+#shieldBadge{
+ background:rgba(0,255,166,0.22);
+ border:1px solid #00ffa6;
+ color:#6effcf;
+}
+#hunterBadge{
+ background:rgba(255,45,85,0.28);
+ border:1px solid #ff3355;
+ color:#ff8599;
+}
+#overdriveBadge{
+ background:rgba(255,220,67,0.22);
+ border:1px solid #ffdc43;
+ color:#ffe875;
+}
+#rightHud{
+ display:flex;
+ gap:7px;
+ align-items:flex-start;
+}
+.iconBtn{
+ pointer-events:auto;
+ width:42px;
+ height:42px;
+ border:1px solid #00eaff;
+ background:#071526dd;
+ color:#00eaff;
+ border-radius:10px;
+ font-size:17px;
+ cursor:pointer;
+}
+.iconBtn:active{
+ background:#00eaff;
+ color:#04101a;
+}
+#message{
+ position:fixed;
+ top:22%;
+ width:100%;
+ text-align:center;
+ font-size:26px;
+ font-weight:900;
+ color:#00f6ff;
+ text-shadow:0 0 15px #00d9ff;
+ z-index:11;
+ pointer-events:none;
+}
+#controls{
+ position:fixed;
+ bottom:50px;
+ left:0;
+ right:0;
+ display:none;
+ justify-content:space-between;
+ align-items:end;
+ padding:0 8px 0 32px;
+ z-index:7;
+ pointer-events:none;
+}
+.controlGroup{
+ display:flex;
+ gap:12px;
+ pointer-events:auto;
+ align-items:center;
+}
+.controlGroup:last-child{
+ margin-left:4px;
+}
+.control{
+ width:90px;
+ height:90px;
+ border-radius:18px;
+ border:1px solid #00eaffaa;
+ background:#071526dd;
+ color:#00efff;
+ font-size:28px;
+ font-weight:bold;
+ box-shadow:0 0 12px #00d9ff22;
+ touch-action:none;
+}
+.control:active,.control.active{
+ background:#00d9ff;
+ color:#04101a;
+}
+#empBtn{
+ width:58px;
+ height:58px;
+ border-radius:16px;
+ border-color:#ff4bce;
+ color:#ff77da;
+ font-size:11px;
+ letter-spacing:0.5px;
+}
+#empBtn.ready{
+ box-shadow:0 0 16px rgba(255,75,206,0.55);
+}
+#empBtn.disabled{
+ opacity:0.42;
+}
+#boost{
+ width:68px;
+ height:68px;
+ border-radius:50%;
+ color:#ffdc43;
+ border-color:#ffca35;
+ font-size:12px;
+}
+
+/* ======================================
+   LOBBY & MENU UTAMA (3D LIVE BACKGROUND)
+   ====================================== */
+#menu{
+ position:fixed;
+ inset:0;
+ z-index:10;
+ display:flex;
+ flex-direction:column;
+ justify-content:space-between;
+ align-items:center;
+ padding:16px 16px 20px;
+ background:radial-gradient(circle at 50% 42%, rgba(5,8,23,0.12) 0%, rgba(5,8,23,0.78) 72%, rgba(5,8,23,0.94) 100%);
+ pointer-events:none;
+}
+.lobbyHeader{
+ text-align:center;
+ margin-top:4px;
+ pointer-events:auto;
+}
+.lobbyTag{
+ display:inline-block;
+ padding:4px 12px;
+ border-radius:999px;
+ border:1px solid #00eaff88;
+ background:rgba(7,21,38,0.75);
+ color:#00efff;
+ font-size:10px;
+ font-weight:bold;
+ letter-spacing:2.5px;
+ margin-bottom:8px;
+}
+.logo{
+ font-size:36px;
+ font-weight:1000;
+ line-height:0.98;
+ letter-spacing:-1px;
+ color:#00edff;
+ text-shadow:3px 3px #e900a9,0 0 22px #00d9ff;
+}
+.subtitle{
+ color:#ff4bce;
+ font-size:11.5px;
+ letter-spacing:4.5px;
+ margin-top:7px;
+ font-weight:bold;
+}
+
+.card{
+ width:100%;
+ max-width:415px;
+ text-align:center;
+ padding:18px 18px 16px;
+ border:1px solid #00eaffaa;
+ border-radius:22px;
+ background:linear-gradient(155deg,rgba(14,24,44,0.88),rgba(8,12,26,0.94));
+ box-shadow:0 0 35px #00d9ff33;
+ backdrop-filter:blur(8px);
+ pointer-events:auto;
+}
+
+.lobbyTopBar{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ margin-bottom:12px;
+ gap:8px;
+}
+.rekorPill{
+ background:rgba(0,238,255,0.1);
+ border:1px solid #00eaff55;
+ border-radius:10px;
+ padding:6px 10px;
+ font-size:11px;
+ color:#a9c7d4;
+ text-align:left;
+ flex:1;
+}
+.rekorPill b{
+ color:#ffdc43;
+ font-size:12.5px;
+}
+.lobbyMiniBtn{
+ width:36px;
+ height:36px;
+ border-radius:10px;
+ border:1px solid #00eaff88;
+ background:#071526;
+ color:#00efff;
+ font-size:15px;
+ cursor:pointer;
+}
+
+/* PILIHAN MODE KESULITAN */
+.modeLabel{
+ text-align:left;
+ font-size:10.5px;
+ font-weight:bold;
+ letter-spacing:1.8px;
+ color:#8fb8cc;
+ margin-bottom:7px;
+}
+.modeSelector{
+ display:grid;
+ grid-template-columns:repeat(3, 1fr);
+ gap:8px;
+ margin-bottom:10px;
+}
+.modeBtn{
+ padding:9px 6px;
+ border-radius:12px;
+ border:1px solid #2b425c;
+ background:rgba(9,17,34,0.85);
+ color:#9fb7cc;
+ cursor:pointer;
+ transition:all 0.16s ease;
+ text-align:center;
+}
+.modeBtn .mTitle{
+ font-size:12.5px;
+ font-weight:900;
+ letter-spacing:0.6px;
+ display:block;
+}
+.modeBtn .mSub{
+ font-size:9.5px;
+ opacity:0.8;
+ display:block;
+ margin-top:2px;
+}
+.modeBtn[data-mode="easy"].active{
+ border-color:#00ffa6;
+ background:rgba(0,255,166,0.18);
+ color:#6effcf;
+ box-shadow:0 0 14px rgba(0,255,166,0.3);
+}
+.modeBtn[data-mode="medium"].active{
+ border-color:#00efff;
+ background:rgba(0,239,255,0.18);
+ color:#7ef6ff;
+ box-shadow:0 0 14px rgba(0,239,255,0.32);
+}
+.modeBtn[data-mode="hard"].active{
+ border-color:#ff3366;
+ background:rgba(255,51,102,0.22);
+ color:#ff85a3;
+ box-shadow:0 0 15px rgba(255,51,102,0.35);
+}
+
+.modeInfoBox{
+ background:rgba(5,10,22,0.75);
+ border:1px solid #1e334d;
+ border-radius:11px;
+ padding:9px 11px;
+ font-size:11px;
+ line-height:1.52;
+ color:#c5d4e8;
+ text-align:left;
+ margin-bottom:12px;
+}
+
+.btnRow{
+ display:flex;
+ gap:8px;
+}
+#start{
+ flex:1;
+ padding:14px;
+ border:0;
+ border-radius:12px;
+ color:#06101a;
+ font-size:15.5px;
+ font-weight:900;
+ letter-spacing:0.8px;
+ background:linear-gradient(90deg,#00efff,#00ffa6);
+ box-shadow:0 0 20px #00eaff55;
+ cursor:pointer;
+}
+#start:active{
+ transform:scale(.98);
+}
+#toLobbyBtn{
+ display:none;
+ padding:14px 14px;
+ border:1px solid #ff4bce;
+ border-radius:12px;
+ background:rgba(255,75,206,0.15);
+ color:#ff85de;
+ font-size:12.5px;
+ font-weight:900;
+ cursor:pointer;
+}
+#toLobbyBtn:active{
+ transform:scale(.98);
+}
+#tip{
+ margin-top:10px;
+ color:#829db2;
+ font-size:10px;
+ line-height:1.55;
+}
+#energyBar{
+ width:110px;
+ height:6px;
+ background:#263548;
+ border-radius:10px;
+ overflow:hidden;
+ margin-top:5px;
+}
+#energyFill{
+ height:100%;
+ width:100%;
+ background:#00f6ff;
+}
+@media(max-width:390px){
+ .panel{padding:8px 10px}
+ .value{font-size:19px}
+ .control{width:64px;height:64px;font-size:25px}
+ #empBtn{width:50px;height:50px;font-size:10px}
+ #boost{width:58px;height:58px}
+ .logo{font-size:30px}
+ .card{padding:15px 14px}
+}
+</style>
+</head>
+
+<body>
+
+<div id="speedLines"></div>
+<div id="overdriveBanner">⚡ NEON OVERDRIVE ⚡</div>
+
+<div id="hud">
+ <div class="panel">
+  <div class="brand">saran nama</div>
+  <div class="value"><span id="score">0</span></div>
+  <div class="small">REKOR: <span id="hudBest">0</span> • <span id="speedHud">31</span> KM/S</div>
+  <div class="badges">
+   <span class="badge" id="modeHudBadge">SEDANG</span>
+   <span class="badge" id="comboBadge">COMBO x1</span>
+   <span class="badge" id="shieldBadge">SHIELD</span>
+   <span class="badge" id="hunterBadge">PENGEJAR!</span>
+   <span class="badge" id="overdriveBadge">OVERDRIVE</span>
+  </div>
+ </div>
+
+ <div id="rightHud">
+  <div class="panel">
+   <div class="brand">ENERGI</div>
+   <div class="value"><span id="energy">100</span>%</div>
+   <div id="energyBar"><div id="energyFill"></div></div>
+  </div>
+  <button class="iconBtn" id="soundBtn" title="Suara">🔊</button>
+  <button class="iconBtn" id="pause" title="Pause">Ⅱ</button>
+ </div>
+</div>
+
+<div id="message"></div>
+
+<div id="controls">
+ <div class="controlGroup">
+  <button class="control" data-key="left">◀</button>
+  <button class="control" data-key="right">▶</button>
+ </div>
+
+ <div class="controlGroup">
+  <button class="control ready" id="empBtn" title="EMP (40% Energi)">EMP</button>
+  <button class="control" id="boost" data-key="boost">BOOST</button>
+ </div>
+</div>
+
+<!-- LOBBY & MENU UTAMA -->
+<div id="menu">
+ <div class="lobbyHeader">
+  <div class="lobbyTag" id="lobbyStatusTag">LOBBY UTAMA</div>
+  <div class="logo">saran nama</div>
+  <div class="subtitle">DEV KIJOT</div>
+ </div>
+
+ <div class="card">
+  <div class="lobbyTopBar">
+   <div class="rekorPill">
+    REKOR MODE INI: <b id="lobbyModeBest">0</b><br>
+    <span style="font-size:9.5px;opacity:0.8;">REKOR TOTAL: <span id="lobbyGlobalBest">0</span></span>
+   </div>
+   <button class="lobbyMiniBtn" id="lobbySoundBtn" title="Suara">🔊</button>
+  </div>
+
+  <div id="modeSection">
+   <div class="modeLabel">PILIH TINGKAT KESULITAN</div>
+   <div class="modeSelector">
+    <button class="modeBtn" data-mode="easy">
+     <span class="mTitle">EASY</span>
+     <span class="mSub">Santai • 0.8x</span>
+    </button>
+    <button class="modeBtn active" data-mode="medium">
+     <span class="mTitle">NORMAL</span>
+     <span class="mSub">Menantang • 1.1x</span>
+    </button>
+    <button class="modeBtn" data-mode="hard">
+     <span class="mTitle">HARD</span>
+     <span class="mSub">Taktis • 1.6x</span>
+    </button>
+   </div>
+   <div class="modeInfoBox" id="modeDesc">
+    ⚡ <b>Mode Sedang:</b> Kecepatan menanjak konsisten, barikade ganda teratur, dan pengejar membaca perpindahan jalurmu. (Skor 1.1x)
+   </div>
+  </div>
+
+  <div id="finalScore" style="color:#ffdc43;margin-bottom:10px;font-weight:bold;font-size:13px;"></div>
+
+  <div class="btnRow">
+   <button id="start">MULAI BALAPAN</button>
+   <button id="toLobbyBtn">KE LOBBY</button>
+  </div>
+
+  <div id="tip">
+   HP: Tombol ◀ ▶, EMP (40% Energi) & BOOST • Keyboard: A/D atau Panah + SHIFT/SPACE + E + P.
+  </div>
+ </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+"use strict";
+
+if(typeof THREE==="undefined"){
+ document.getElementById("message").innerText="THREE.JS GAGAL DIMUAT";
+ document.getElementById("start").innerText="PERIKSA INTERNET";
+ document.getElementById("start").disabled=true;
+ throw new Error("Three.js tidak berhasil dimuat.");
+}
+
+const $=id=>document.getElementById(id);
+
+// ======================================
+// KONFIGURASI MODE (LEBIH SULIT & MASUK AKAL)
+// ======================================
+
+const DIFFICULTIES = {
+ easy: {
+  id: "easy",
+  label: "MUDAH",
+  accentColor: 0x00ffa6,
+  badgeBg: "rgba(0,255,166,0.18)",
+  badgeBorder: "#00ffa6",
+  badgeText: "#6effcf",
+  startSpeed: 25,
+  maxSpeed: 39,
+  speedScale: 0.0026,
+  movingChance: 0.34,
+  moveSpeed: 2.9,
+  moveAmp: 2.2,
+  doubleRowEvery: 5,
+  hunterCooldown: 6.5,
+  hunterDuration: 9.0,
+  hunterSteer: 2.5,
+  energyRegen: 9.0,
+  boostDrain: 27,
+  comboWindow: 2.6,
+  scoreMult: 0.8,
+  startShield: false,
+  desc: "🛡️ <b>Mode Mudah:</b> Kecepatan nyaman (25–39 km/s), kombinasi barikade ganda & geser terukur, serta regenerasi energi lebih ramah. (Skor 0.8x)"
+ },
+ medium: {
+  id: "medium",
+  label: "SEDANG",
+  accentColor: 0x00efff,
+  badgeBg: "rgba(0,238,255,0.16)",
+  badgeBorder: "#00eaff",
+  badgeText: "#00efff",
+  startSpeed: 31,
+  maxSpeed: 49,
+  speedScale: 0.0040,
+  movingChance: 0.56,
+  moveSpeed: 3.7,
+  moveAmp: 2.55,
+  doubleRowEvery: 3,
+  hunterCooldown: 4.0,
+  hunterDuration: 12.0,
+  hunterSteer: 3.4,
+  energyRegen: 6.4,
+  boostDrain: 31,
+  comboWindow: 2.15,
+  scoreMult: 1.1,
+  startShield: false,
+  desc: "⚡ <b>Mode Sedang:</b> Kecepatan menanjak konsisten (31–49 km/s), barikade ganda tiap 3 baris, dan energi lebih hemat untuk EMP/Boost. (Skor 1.1x)"
+ },
+ hard: {
+  id: "hard",
+  label: "SUSAH",
+  accentColor: 0xff3366,
+  badgeBg: "rgba(255,51,102,0.22)",
+  badgeBorder: "#ff3366",
+  badgeText: "#ff85a3",
+  startSpeed: 37,
+  maxSpeed: 58,
+  speedScale: 0.0054,
+  movingChance: 0.74,
+  moveSpeed: 4.4,
+  moveAmp: 2.75,
+  doubleRowEvery: 2,
+  hunterCooldown: 2.6,
+  hunterDuration: 14.5,
+  hunterSteer: 4.3,
+  energyRegen: 4.8,
+  boostDrain: 35,
+  comboWindow: 1.75,
+  scoreMult: 1.6,
+  startShield: false,
+  desc: "🔥 <b>Mode Susah:</b> Kecepatan tinggi (37–58 km/s), barikade ganda sering muncul dengan celah yang selalu bisa dilewati, pengejar tangguh, & skor <b>1.6x</b>!"
+ }
+};
+
+let currentModeKey = localStorage.getItem("cybercity_selectedMode") || "medium";
+if(!DIFFICULTIES[currentModeKey]) currentModeKey = "medium";
+
+// ======================================
+// PENYIMPANAN SKOR PER MODE (LOCALSTORAGE)
+// ======================================
+
+const STORAGE_BEST_PREFIX = "cybercity_best_";
+const STORAGE_LAST = "cybercity_lastScore";
+
+let bestScores = {
+ easy: parseInt(localStorage.getItem(STORAGE_BEST_PREFIX + "easy")) || 0,
+ medium: parseInt(localStorage.getItem(STORAGE_BEST_PREFIX + "medium")) || parseInt(localStorage.getItem("cybercity_bestScore")) || 0,
+ hard: parseInt(localStorage.getItem(STORAGE_BEST_PREFIX + "hard")) || 0
+};
+let lastScore = parseInt(localStorage.getItem(STORAGE_LAST)) || 0;
+
+function getGlobalBest(){
+ return Math.max(bestScores.easy, bestScores.medium, bestScores.hard);
+}
+
+function updateLobbyScoreUI(){
+ $("lobbyModeBest").innerText = bestScores[currentModeKey];
+ $("lobbyGlobalBest").innerText = getGlobalBest();
+ $("hudBest").innerText = bestScores[currentModeKey];
+}
+
+function saveScoreData(currentVal) {
+ const final = Math.floor(currentVal);
+ if (final > 0) {
+  lastScore = final;
+  localStorage.setItem(STORAGE_LAST, lastScore);
+  if (final > bestScores[currentModeKey]) {
+   bestScores[currentModeKey] = final;
+   localStorage.setItem(STORAGE_BEST_PREFIX + currentModeKey, final);
+  }
+ }
+ updateLobbyScoreUI();
+}
+
+// ======================================
+// SYNTH AUDIO (TANPA FILE EKSTERNAL)
+// ======================================
+
+let audioCtx = null;
+let soundEnabled = true;
+
+function ensureAudio() {
+ if (!soundEnabled) return null;
+ if (!audioCtx) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (AC) audioCtx = new AC();
+ }
+ if (audioCtx && audioCtx.state === "suspended") {
+  audioCtx.resume().catch(()=>{});
+ }
+ return audioCtx;
+}
+
+function playTone(freq, endFreq, duration, type="sine", gainVal=0.08) {
+ const ctx = ensureAudio();
+ if (!ctx) return;
+ const now = ctx.currentTime;
+ const osc = ctx.createOscillator();
+ const gain = ctx.createGain();
+ osc.type = type;
+ osc.frequency.setValueAtTime(freq, now);
+ if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+
+ gain.gain.setValueAtTime(gainVal, now);
+ gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+ osc.connect(gain);
+ gain.connect(ctx.destination);
+ osc.start(now);
+ osc.stop(now + duration);
+}
+
+function sfxClick() { playTone(620, 840, 0.08, "sine", 0.06); }
+function sfxPickup(combo) {
+ const pitchBoost = Math.min(combo * 55, 440);
+ playTone(520 + pitchBoost, 880 + pitchBoost, 0.12, "triangle", 0.09);
+}
+function sfxShield() { playTone(340, 760, 0.22, "sine", 0.1); }
+function sfxSmash() { playTone(220, 65, 0.18, "sawtooth", 0.12); }
+function sfxEmp() { playTone(920, 95, 0.34, "sawtooth", 0.13); }
+function sfxOverdrive() { playTone(440, 880, 0.28, "triangle", 0.1); }
+function sfxSiren() { playTone(780, 500, 0.15, "square", 0.04); }
+function sfxCrash() { playTone(150, 38, 0.35, "sawtooth", 0.15); }
+
+function toggleSound(){
+ soundEnabled = !soundEnabled;
+ const icon = soundEnabled ? "🔊" : "🔇";
+ $("soundBtn").innerText = icon;
+ $("lobbySoundBtn").innerText = icon;
+ if (soundEnabled) {
+  ensureAudio();
+  sfxClick();
+ }
+}
+
+$("soundBtn").addEventListener("click", toggleSound);
+$("lobbySoundBtn").addEventListener("click", toggleSound);
+
+// ======================================
+// SETUP DASAR THREE.JS
+// ======================================
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x050817);
+scene.fog=new THREE.FogExp2(0x06091a, 0.0085);
+
+const camera=new THREE.PerspectiveCamera(
+ 65,
+ innerWidth/innerHeight,
+ 0.1,
+ 500
+);
+
+camera.position.set(0,5,10);
+
+const renderer=new THREE.WebGLRenderer({
+ antialias:false,
+ alpha:false,
+ powerPreference:"high-performance",
+ stencil:false
+});
+
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=false;
+document.body.appendChild(renderer.domElement);
+
+const hemiLight = new THREE.HemisphereLight(0x6688cc,0x171020,1.55);
+scene.add(hemiLight);
+const mainLight=new THREE.DirectionalLight(0x8caaff,0.9);
+mainLight.position.set(-10,20,10);
+scene.add(mainLight);
+
+// ======================================
+// MATERIAL & OBJEK 3D
+// ======================================
+
+const materialCache={};
+
+function getMaterial(color,emissive=0x000000,roughness=0.55,metalness=0.35){
+ const key=color+"_"+emissive+"_"+roughness+"_"+metalness;
+ if(!materialCache[key]){
+  materialCache[key]=new THREE.MeshStandardMaterial({
+   color:color,
+   emissive:emissive,
+   roughness:roughness,
+   metalness:metalness
+  });
+ }
+ return materialCache[key];
+}
+
+function basicMaterial(color){
+ const key="basic_"+color;
+ if(!materialCache[key]){
+  materialCache[key]=new THREE.MeshBasicMaterial({color:color});
+ }
+ return materialCache[key];
+}
+
+function makeBox(parent,w,h,d,color,x,y,z,emissive=0,roughness=0.55,metalness=0.35){
+ const mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),
+  getMaterial(color,emissive,roughness,metalness)
+ );
+ mesh.position.set(x,y,z);
+ parent.add(mesh);
+ return mesh;
+}
+
+function makeNeon(parent,w,h,d,color,x,y,z){
+ const mesh=new THREE.Mesh(
+  new THREE.BoxGeometry(w,h,d),
+  basicMaterial(color)
+ );
+ mesh.position.set(x,y,z);
+ parent.add(mesh);
+ return mesh;
+}
+
+function makeCylinder(parent,radius,height,color,x,y,z){
+ const mesh=new THREE.Mesh(
+  new THREE.CylinderGeometry(radius,radius,height,10),
+  getMaterial(color)
+ );
+ mesh.position.set(x,y,z);
+ parent.add(mesh);
+ return mesh;
+}
+
+// ======================================
+// JALAN BASAH NEON, KOTA, LAMPU & HUJAN
+// ======================================
+
+const roadMarks=[];
+const buildings=[];
+const streetLamps=[];
+const rainDrops=[];
+
+function createRoad(){
+ makeBox(scene,18,0.2,100000,0x111728,0,-0.15,-49000,0x050914,0.22,0.75);
+ makeBox(scene,3,0.35,100000,0x272c40,-10.5,0,-49000,0,0.45,0.4);
+ makeBox(scene,3,0.35,100000,0x272c40,10.5,0,-49000,0,0.45,0.4);
+ makeBox(scene,180,0.2,100000,0x080c18,0,-0.35,-49000,0,0.5,0.3);
+
+ makeBox(scene,0.16,0.03,100000,0x00efff,-8.9,0.02,-49000);
+ makeBox(scene,0.16,0.03,100000,0xff26b9,8.9,0.02,-49000);
+ makeBox(scene,0.08,0.015,100000,0x00efff33,-6.5,0.01,-49000);
+ makeBox(scene,0.08,0.015,100000,0xff26b933,6.5,0.01,-49000);
+
+ for(let z=30;z>-3000;z-=18){
+  const mark=makeBox(scene,0.16,0.04,7,0x8ea4bd,0,0.02,z);
+  roadMarks.push(mark);
+ }
+}
+
+function createNeonRain(){
+ const rainCount = 360;
+ const dropGeo = new THREE.BoxGeometry(0.035, 1.4, 0.035);
+ const colors = [0x00efff, 0xff4bce, 0x8ceeff];
+
+ for(let i=0; i<rainCount; i++){
+  const col = colors[i % colors.length];
+  const drop = new THREE.Mesh(dropGeo, basicMaterial(col));
+  const x = (Math.random() - 0.5) * 44;
+  const y = Math.random() * 24;
+  const z = 12 - Math.random() * 115;
+  drop.position.set(x, y, z);
+  drop.rotation.x = 0.08;
+  scene.add(drop);
+  rainDrops.push({
+   mesh: drop,
+   speedY: 30 + Math.random() * 15,
+   offsetX: x,
+   offsetZ: z
+  });
+ }
+}
+
+function updateRain(dt){
+ for(let i=0; i<rainDrops.length; i++){
+  const r = rainDrops[i];
+  r.mesh.position.y -= r.speedY * dt;
+  if(r.mesh.position.y < 0){
+   r.mesh.position.y = 22 + Math.random() * 4;
+   r.mesh.position.x = player.x + r.offsetX * 0.65;
+   r.mesh.position.z = player.z + r.offsetZ;
+  }
+  if(r.mesh.position.z > player.z + 16 || r.mesh.position.z < player.z - 115){
+   r.mesh.position.z = player.z + (Math.random() * -100 + 8);
+   r.mesh.position.x = player.x + (Math.random() - 0.5) * 34;
+  }
+ }
+}
+
+function createBuilding(x,z,side){
+ const group=new THREE.Group();
+ const width=7+Math.random()*5;
+ const depth=8+Math.random()*9;
+ const height=12+Math.random()*35;
+ const colors=[0x1d253a,0x261e3a,0x142636,0x25293e,0x192133];
+ const color=colors[Math.floor(Math.random()*colors.length)];
+
+ makeBox(group,width,height,depth,color,0,height/2,0);
+
+ const neonColor=side<0?0x00cfff:0xff20a9;
+ makeNeon(group,width+0.08,0.18,depth+0.08,neonColor,0,height*0.72,0);
+ makeNeon(group,0.12,height*0.8,0.12,neonColor,side<0?width/2:-width/2,height*0.45,depth/2+0.08);
+
+ for(let y=3;y<height-2;y+=4){
+  for(let wx=-width/2+1;wx<width/2-0.5;wx+=2.2){
+   makeNeon(
+    group,0.8,1.1,0.06,
+    Math.random()>0.5?0x167c9b:0x6d286d,
+    wx,y,depth/2+0.04
+   );
+  }
+ }
+
+ group.position.set(x,0,z);
+ scene.add(group);
+ buildings.push({group,x,z,side});
+}
+
+function createCity(){
+ for(let z=25;z>-500;z-=28){
+  createBuilding(-18-Math.random()*7,z,-1);
+  createBuilding(18+Math.random()*7,z-12,1);
+ }
+}
+
+function createStreetLamp(x,z,color){
+ const g=new THREE.Group();
+ makeCylinder(g,0.12,5,0x626a80,0,2.5,0);
+ makeNeon(g,1.1,0.15,0.35,color,x<0?0.45:-0.45,5,0);
+ const glow=new THREE.Mesh(
+  new THREE.SphereGeometry(0.23,8,8),
+  basicMaterial(color)
+ );
+ glow.position.set(x<0?0.45:-0.45,4.8,0);
+ g.add(glow);
+ g.position.set(x,0,z);
+ scene.add(g);
+ streetLamps.push({group:g,x,z});
+}
+
+function createLamps(){
+ for(let z=15;z>-500;z-=35){
+  createStreetLamp(-11,z,0x00eaff);
+  createStreetLamp(11,z-15,0xff28b5);
+ }
+}
+
+// ======================================
+// MOTOR PEMAIN + PLATFORM LOBBY + MUSUH
+// ======================================
+
+function createLobbyPad(){
+ const pad = new THREE.Group();
+ const ringOuter = new THREE.Mesh(
+  new THREE.RingGeometry(2.4, 2.75, 36),
+  new THREE.MeshBasicMaterial({color:0x00efff, side:THREE.DoubleSide, transparent:true, opacity:0.85})
+ );
+ ringOuter.rotation.x = -Math.PI/2;
+ ringOuter.position.y = 0.03;
+ pad.add(ringOuter);
+
+ const ringInner = new THREE.Mesh(
+  new THREE.RingGeometry(1.55, 1.72, 32),
+  new THREE.MeshBasicMaterial({color:0xff4bce, side:THREE.DoubleSide, transparent:true, opacity:0.65})
+ );
+ ringInner.rotation.x = -Math.PI/2;
+ ringInner.position.y = 0.035;
+ pad.add(ringInner);
+
+ pad.userData.ringOuter = ringOuter;
+ pad.userData.ringInner = ringInner;
+ scene.add(pad);
+ return pad;
+}
+
+function createBike(){
+ const bike=new THREE.Group();
+
+ // ======================================
+ // 1. MOTOR MASA DEPAN (CYBER-SUPERBIKE)
+ // ======================================
+
+ // Rangka inti & inti reaktor plasma
+ makeBox(bike,0.62,0.34,2.1,0x0d1322,0,0.64,-0.05,0x050a14,0.3,0.8);
+ makeNeon(bike,0.44,0.16,0.85,0x00efff,0,0.62,-0.1);
+
+ // Bodi fairing depan agresif & moncong aerodinamis miring
+ const frontFairing=makeBox(bike,0.74,0.44,1.25,0x141d33,0,0.94,-0.82,0x071024,0.24,0.85);
+ frontFairing.rotation.x=0.22;
+
+ const noseCone=makeBox(bike,0.46,0.24,0.72,0x1b2744,0,0.82,-1.48,0x09162e,0.22,0.88);
+ noseCone.rotation.x=0.34;
+
+ // Windshield futuristik transparan
+ const canopy=new THREE.Mesh(
+  new THREE.BoxGeometry(0.56,0.28,0.68),
+  new THREE.MeshStandardMaterial({
+   color:0x00d9ff,
+   emissive:0x007799,
+   roughness:0.15,
+   metalness:0.9,
+   transparent:true,
+   opacity:0.75
+  })
+ );
+ canopy.position.set(0,1.22,-0.78);
+ canopy.rotation.x=0.48;
+ bike.add(canopy);
+
+ // Tangki energi & jok balap bertingkat
+ const tank=makeBox(bike,0.66,0.3,0.88,0x1a243d,0,1.02,-0.15,0x070d1c,0.28,0.82);
+ tank.rotation.x=-0.08;
+ makeBox(bike,0.48,0.13,0.72,0x0a0e17,0,0.97,0.46,0,0.7,0.2);
+
+ // Ekor belakang runcing (tail cowling) & sayap aero-fin
+ const tailCowl=makeBox(bike,0.52,0.24,0.92,0x162038,0,1.12,1.02,0x070f21,0.25,0.85);
+ tailCowl.rotation.x=-0.26;
+
+ const finL=makeBox(bike,0.24,0.05,0.72,0x1c2847,-0.46,0.95,-0.55,0x081329,0.25,0.85);
+ finL.rotation.z=-0.28;
+ finL.rotation.y=0.14;
+ const finR=makeBox(bike,0.24,0.05,0.72,0x1c2847,0.46,0.95,-0.55,0x081329,0.25,0.85);
+ finR.rotation.z=0.28;
+ finR.rotation.y=-0.14;
+
+ // Fork depan & swingarm belakang
+ const forkL=makeBox(bike,0.08,0.78,0.12,0x2b3959,-0.25,0.76,-1.18,0,0.3,0.85);
+ forkL.rotation.x=0.38;
+ const forkR=makeBox(bike,0.08,0.78,0.12,0x2b3959,0.25,0.76,-1.18,0,0.3,0.85);
+ forkR.rotation.x=0.38;
+
+ makeBox(bike,0.09,0.13,1.05,0x232f4a,-0.27,0.54,0.72,0,0.3,0.85);
+ makeBox(bike,0.09,0.13,1.05,0x232f4a,0.27,0.54,0.72,0,0.3,0.85);
+
+ // Setang kemudi futuristik (clip-on handlebars)
+ makeBox(bike,0.88,0.06,0.08,0x334366,0,1.18,-0.56,0,0.3,0.9);
+ makeNeon(bike,0.14,0.07,0.09,0x00efff,-0.44,1.18,-0.56);
+ makeNeon(bike,0.14,0.07,0.09,0x00efff,0.44,1.18,-0.56);
+
+ // Knalpot thruster plasma ganda di belakang
+ const exL=makeCylinder(bike,0.085,0.38,0x1e2840,-0.17,1.06,1.42);
+ exL.rotation.x=Math.PI/2-0.22;
+ const exR=makeCylinder(bike,0.085,0.38,0x1e2840,0.17,1.06,1.42);
+ exR.rotation.x=Math.PI/2-0.22;
+ makeNeon(bike,0.1,0.1,0.08,0x00f6ff,-0.17,1.1,1.6);
+ makeNeon(bike,0.1,0.1,0.08,0x00f6ff,0.17,1.1,1.6);
+
+ // Roda futuristik hubless dengan cincin neon ganda
+ const wheels=[];
+ const hubs=[];
+ for(const z of [-1.28,1.15]){
+  const wheel=new THREE.Mesh(
+   new THREE.TorusGeometry(0.45,0.135,10,20),
+   getMaterial(0x070a11,0x020408,0.35,0.7)
+  );
+  wheel.rotation.y=Math.PI/2;
+  wheel.position.set(0,0.46,z);
+  bike.add(wheel);
+  wheels.push(wheel);
+
+  const hub=new THREE.Mesh(
+   new THREE.TorusGeometry(0.28,0.038,8,18),
+   new THREE.MeshBasicMaterial({color:0x00dfff})
+  );
+  hub.rotation.y=Math.PI/2;
+  hub.position.set(0,0.46,z);
+  bike.add(hub);
+  hubs.push(hub);
+ }
+
+ // Lampu depan LED tajam, lampu rem & strip neon samping
+ makeNeon(bike,0.36,0.08,0.08,0x00f6ff,0,0.82,-1.83);
+ makeNeon(bike,0.44,0.09,0.08,0xff1a9d,0,1.17,1.47);
+ const leftNeon=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.07,1.65), new THREE.MeshBasicMaterial({color:0x00eaff}));
+ leftNeon.position.set(-0.42,0.76,-0.1);
+ bike.add(leftNeon);
+ const rightNeon=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.07,1.65), new THREE.MeshBasicMaterial({color:0xff28b5}));
+ rightNeon.position.set(0.42,0.76,-0.1);
+ bike.add(rightNeon);
+
+ // ======================================
+ // 2. KARAKTER PENGENDARA MANUSIA
+ // ======================================
+
+ const rider=new THREE.Group();
+ rider.position.set(0,1.02,0.34);
+
+ // Pinggul & celana taktis gelap
+ makeBox(rider,0.42,0.22,0.3,0x141926,0,0.06,0.04,0,0.65,0.25);
+
+ // Torso / jaket cyberpunk condong ke depan (aerodinamis)
+ const torso=new THREE.Group();
+ torso.position.set(0,0.16,0.02);
+ torso.rotation.x=0.46;
+ rider.add(torso);
+
+ // Dada, perut & jaket berkerah tinggi
+ makeBox(torso,0.46,0.54,0.28,0x1b2338,0,0.28,0,0x060b18,0.45,0.4);
+ makeBox(torso,0.5,0.24,0.31,0x222d47,0,0.42,-0.01,0x081124,0.4,0.45);
+ // Kerah jaket bercahaya neon
+ makeNeon(torso,0.34,0.07,0.32,0x00efff,0,0.56,0);
+ // Garis neon tulang belakang (cyber-spine) di punggung
+ makeNeon(torso,0.07,0.42,0.04,0xff28b5,0,0.3,0.16);
+
+ // Bahu kiri & kanan
+ const shoulderL=new THREE.Mesh(new THREE.SphereGeometry(0.115,10,10),getMaterial(0x24304d,0,0.4,0.5));
+ shoulderL.position.set(-0.29,0.48,-0.02);
+ torso.add(shoulderL);
+ const shoulderR=new THREE.Mesh(new THREE.SphereGeometry(0.115,10,10),getMaterial(0x24304d,0,0.4,0.5));
+ shoulderR.position.set(0.29,0.48,-0.02);
+ torso.add(shoulderR);
+
+ // Leher & Kepala manusia (wajah + rambut + kacamata cyber visor)
+ const headGroup=new THREE.Group();
+ headGroup.position.set(0,0.62,-0.04);
+ headGroup.rotation.x=-0.38;
+ torso.add(headGroup);
+
+ // Leher
+ makeCylinder(headGroup,0.075,0.14,0xd8a282,0,0.04,0);
+
+ // Kepala manusia proporsional
+ const head=new THREE.Mesh(
+  new THREE.SphereGeometry(0.165,14,12),
+  getMaterial(0xe2ad8c,0x1a0c06,0.6,0.1)
+ );
+ head.scale.set(0.92,1.12,0.98);
+ head.position.set(0,0.21,0);
+ headGroup.add(head);
+
+ // Rambut bergaya cyberpunk
+ const hairTop=makeBox(headGroup,0.31,0.13,0.33,0x111522,0,0.33,0.02,0,0.7,0.2);
+ hairTop.rotation.x=-0.12;
+ makeBox(headGroup,0.32,0.2,0.14,0x111522,0,0.23,0.12,0,0.7,0.2);
+
+ // Kacamata AR / Cyber Visor menyala di mata
+ const visor=makeNeon(headGroup,0.28,0.065,0.08,0x00eaff,0,0.22,-0.15);
+
+ // Lengan kiri & kanan menjangkau setang motor
+ const armL=new THREE.Group();
+ armL.position.set(-0.3,0.46,-0.02);
+ armL.rotation.set(0.68,0.16,-0.1);
+ torso.add(armL);
+ makeCylinder(armL,0.068,0.34,0x1e2840,0,-0.16,0);
+ makeCylinder(armL,0.058,0.34,0x283554,0,-0.44,-0.08).rotation.x=0.32;
+ makeBox(armL,0.09,0.1,0.11,0x0e131f,0,-0.62,-0.14);
+
+ const armR=new THREE.Group();
+ armR.position.set(0.3,0.46,-0.02);
+ armR.rotation.set(0.68,-0.16,0.1);
+ torso.add(armR);
+ makeCylinder(armR,0.068,0.34,0x1e2840,0,-0.16,0);
+ makeCylinder(armR,0.058,0.34,0x283554,0,-0.44,-0.08).rotation.x=0.32;
+ makeBox(armR,0.09,0.1,0.11,0x0e131f,0,-0.62,-0.14);
+
+ // Kaki kiri & kanan (paha, lutut, betis & sepatu balap di footpeg)
+ for(const side of [-1,1]){
+  const leg=new THREE.Group();
+  leg.position.set(side*0.24,0.04,0.02);
+  rider.add(leg);
+
+  // Paha maju ke depan
+  const thigh=makeCylinder(leg,0.085,0.44,0x151b2b,side*0.03,-0.14,-0.18);
+  thigh.rotation.x=-0.85;
+  thigh.rotation.z=side*0.12;
+
+  // Betis turun ke footpeg
+  const shin=makeCylinder(leg,0.07,0.44,0x1a2236,side*0.05,-0.4,-0.18);
+  shin.rotation.x=0.45;
+
+  // Sepatu balap futuristik + aksen neon
+  makeBox(leg,0.12,0.11,0.26,0x0b0f19,side*0.05,-0.58,-0.12,0,0.4,0.6);
+  makeNeon(leg,0.125,0.03,0.2,0x00efff,side*0.05,-0.54,-0.12);
+ }
+
+ bike.add(rider);
+
+ // ======================================
+ // 3. EFEK SHIELD & EMP RING
+ // ======================================
+
+ const shieldBubble=new THREE.Mesh(
+  new THREE.SphereGeometry(1.85,16,14),
+  new THREE.MeshBasicMaterial({
+   color:0x00ffa6,
+   wireframe:true,
+   transparent:true,
+   opacity:0.45
+  })
+ );
+ shieldBubble.position.set(0,1.15,-0.1);
+ shieldBubble.visible=false;
+ bike.add(shieldBubble);
+
+ const empWave=new THREE.Mesh(
+  new THREE.RingGeometry(0.6, 1.05, 28),
+  new THREE.MeshBasicMaterial({
+   color:0xff4bce,
+   side:THREE.DoubleSide,
+   transparent:true,
+   opacity:0.85
+  })
+ );
+ empWave.rotation.x=-Math.PI/2;
+ empWave.position.set(0,0.25,0);
+ empWave.visible=false;
+ bike.add(empWave);
+
+ bike.userData.wheels=wheels;
+ bike.userData.hubs=hubs;
+ bike.userData.leftNeon=leftNeon;
+ bike.userData.rightNeon=rightNeon;
+ bike.userData.canopy=canopy;
+ bike.userData.visor=visor;
+ bike.userData.shieldBubble=shieldBubble;
+ bike.userData.empWave=empWave;
+
+ scene.add(bike);
+ return bike;
+}
+
+function createHunter(){
+ const h=new THREE.Group();
+
+ makeBox(h,1.35,0.65,2.9,0x2a0c18,0,0.82,0,0x330510,0.35,0.7);
+ makeBox(h,1.05,0.35,1.6,0x14070d,0,1.22,0.1);
+ makeNeon(h,1.42,0.14,2.6,0xff1e42,0,0.85,0);
+ makeNeon(h,0.9,0.16,0.12,0xff6a00,0,1.45,1.1);
+
+ const beacon=makeNeon(h,0.55,0.2,0.35,0xff0044,0,1.52,0.1);
+
+ const hWheels=[];
+ for(const z of [-1.05,1.1]){
+  const w=new THREE.Mesh(
+   new THREE.TorusGeometry(0.46,0.15,8,14),
+   getMaterial(0x09060a)
+  );
+  w.rotation.y=Math.PI/2;
+  w.position.set(0,0.46,z);
+  h.add(w);
+  hWheels.push(w);
+
+  const rim=new THREE.Mesh(
+   new THREE.TorusGeometry(0.22,0.05,6,12),
+   basicMaterial(0xff2244)
+  );
+  rim.rotation.y=Math.PI/2;
+  rim.position.set(0,0.46,z);
+  h.add(rim);
+ }
+
+ h.userData.wheels=hWheels;
+ h.userData.beacon=beacon;
+ h.visible=false;
+ scene.add(h);
+ return h;
+}
+
+// ======================================
+// RINTANGAN, ENERGI, SHARD, SHIELD & PARTIKEL
+// ======================================
+
+const obstacles=[];
+const pickups=[];
+const shards=[];
+const shields=[];
+const particles=[];
+const particleGeo=new THREE.BoxGeometry(0.24,0.24,0.24);
+
+function createObstacle(z,x,moving=false){
+ const g=new THREE.Group();
+ const width=1.85;
+ makeBox(g,width,1.35,1.2,0x252b3d,0,0.72,0);
+
+ const stripeColor = moving ? 0xffae00 : 0xff175d;
+ makeNeon(g,width+0.08,0.16,1.25,stripeColor,0,1.28,0);
+ makeNeon(g,0.15,1.22,0.08,stripeColor,0,0.72,-0.63);
+
+ g.position.set(x,0,z);
+ scene.add(g);
+
+ obstacles.push({
+  group:g,
+  baseX:x,
+  x,
+  z,
+  moving,
+  phase:Math.random()*Math.PI*2,
+  active:true
+ });
+}
+
+function createPickup(z,x){
+ const g=new THREE.Group();
+ const orb=new THREE.Mesh(
+  new THREE.OctahedronGeometry(0.62,0),
+  new THREE.MeshStandardMaterial({
+   color:0x00f6ff,
+   emissive:0x00bddd,
+   emissiveIntensity:1.4,
+   metalness:0.5,
+   roughness:0.2
+  })
+ );
+ g.add(orb);
+
+ const ring=new THREE.Mesh(
+  new THREE.TorusGeometry(0.82,0.045,6,16),
+  basicMaterial(0x00eaff)
+ );
+ ring.rotation.x=Math.PI/2;
+ g.add(ring);
+
+ g.position.set(x,1.5,z);
+ scene.add(g);
+ pickups.push({group:g,x,z,orb});
+}
+
+function createShard(z,x){
+ const g=new THREE.Group();
+ const gem=new THREE.Mesh(
+  new THREE.OctahedronGeometry(0.45,0),
+  basicMaterial(0xffdc43)
+ );
+ gem.scale.set(0.75, 1.5, 0.75);
+ g.add(gem);
+ g.position.set(x,1.45,z);
+ scene.add(g);
+ shards.push({group:g,x,z,gem});
+}
+
+function createShieldItem(z,x){
+ const g=new THREE.Group();
+ const core=new THREE.Mesh(
+  new THREE.IcosahedronGeometry(0.62,0),
+  new THREE.MeshStandardMaterial({
+   color:0x00ffa6,
+   emissive:0x00b877,
+   emissiveIntensity:1.3,
+   roughness:0.25,
+   metalness:0.4
+  })
+ );
+ g.add(core);
+
+ const halo=new THREE.Mesh(
+  new THREE.TorusGeometry(0.9,0.05,8,20),
+  basicMaterial(0x00ffa6)
+ );
+ g.add(halo);
+
+ g.position.set(x,1.55,z);
+ scene.add(g);
+ shields.push({group:g,x,z,core,halo});
+}
+
+function spawnBurst(x,y,z,colorHex,count=12){
+ for(let i=0;i<count;i++){
+  const mat=new THREE.MeshBasicMaterial({color:colorHex});
+  const m=new THREE.Mesh(particleGeo,mat);
+  m.position.set(x,y,z);
+  scene.add(m);
+  particles.push({
+   mesh:m,
+   vx:(Math.random()-0.5)*12,
+   vy:2+Math.random()*7.5,
+   vz:(Math.random()-0.5)*12,
+   life:0.45+Math.random()*0.25
+  });
+ }
+}
+
+function updateParticles(dt){
+ for(let i=particles.length-1;i>=0;i--){
+  const p=particles[i];
+  p.life-=dt;
+  if(p.life<=0){
+   scene.remove(p.mesh);
+   p.mesh.material.dispose();
+   particles.splice(i,1);
+   continue;
+  }
+  p.vy-=18*dt;
+  p.mesh.position.x+=p.vx*dt;
+  p.mesh.position.y=Math.max(0.1,p.mesh.position.y+p.vy*dt);
+  p.mesh.position.z+=p.vz*dt;
+  p.mesh.rotation.x+=8*dt;
+  p.mesh.rotation.y+=8*dt;
+  const s=Math.max(0.05,p.life*2);
+  p.mesh.scale.set(s,s,s);
+ }
+}
+
+// ======================================
+// LEVEL & PENATAAN RINTANGAN (SELALU ADA JALUR AMAN)
+// ======================================
+
+function spawnObstacleRow(z, index){
+ const lanes = [-5, 0, 5];
+ const cfg = DIFFICULTIES[currentModeKey];
+ if(index % cfg.doubleRowEvery === (cfg.doubleRowEvery - 1)){
+  const safeLane = lanes[Math.floor(Math.random()*3)];
+  lanes.forEach(lx => {
+   if(lx !== safeLane){
+    createObstacle(z, lx, false);
+   }
+  });
+ }else{
+  const lane = lanes[Math.floor(Math.random()*3)];
+  createObstacle(z, lane, Math.random() < cfg.movingChance);
+ }
+}
+
+function rearrangeObstaclesForMode(){
+ const lanes = [-5, 0, 5];
+ const cfg = DIFFICULTIES[currentModeKey];
+ let rowIdx = 0;
+ let i = 0;
+ let lastSafeLane = 0;
+
+ while(i < obstacles.length){
+  const z = -34 - rowIdx * 25;
+  const isDouble = (rowIdx % cfg.doubleRowEvery === (cfg.doubleRowEvery - 1));
+
+  if(isDouble && i + 1 < obstacles.length){
+   // Pastikan jalur aman berjarak masuk akal dari baris ganda sebelumnya
+   const candidates = lanes.filter(l => Math.abs(l - lastSafeLane) <= 5);
+   const safeLane = candidates[Math.floor(Math.random()*candidates.length)];
+   lastSafeLane = safeLane;
+   const blocked = lanes.filter(l => l !== safeLane);
+
+   for(let b = 0; b < 2; b++){
+    const o = obstacles[i + b];
+    o.baseX = blocked[b];
+    o.x = o.baseX;
+    o.z = z;
+    o.moving = false;
+    o.active = true;
+    o.group.visible = true;
+    o.group.position.set(o.x, 0, o.z);
+   }
+   i += 2;
+  }else{
+   const o = obstacles[i];
+   o.baseX = lanes[Math.floor(Math.random()*3)];
+   o.x = o.baseX;
+   o.z = z;
+   o.moving = Math.random() < cfg.movingChance;
+   o.phase = Math.random() * Math.PI * 2;
+   o.active = true;
+   o.group.visible = true;
+   o.group.position.set(o.x, 0, o.z);
+   i += 1;
+  }
+  rowIdx++;
+ }
+}
+
+function createLevel(){
+ createRoad();
+ createCity();
+ createLamps();
+ createNeonRain();
+
+ for(let i=0;i<26;i++){
+  const z=-34-i*25;
+  spawnObstacleRow(z, i);
+ }
+
+ for(let i=0;i<22;i++){
+  const z=-22-i*20;
+  const lane=[-5,0,5][Math.floor(Math.random()*3)];
+  createPickup(z,lane);
+ }
+
+ for(let i=0;i<16;i++){
+  const z=-36-i*34;
+  const lane=[-5,0,5][Math.floor(Math.random()*3)];
+  createShard(z,lane);
+ }
+
+ for(let i=0;i<4;i++){
+  const z=-120-i*200;
+  const lane=[-5,0,5][Math.floor(Math.random()*3)];
+  createShieldItem(z,lane);
+ }
+}
+
+// ======================================
+// STATE GAME, LOBBY & PEMILIHAN MODE
+// ======================================
+
+const EMP_COST = 40;
+
+const player={
+ x:0,
+ z:0,
+ speed:31,
+ energy:100,
+ score:0,
+ distance:0,
+ combo:0,
+ comboTimer:0,
+ shield:false,
+ overdrive:false,
+ nextOverdriveScore:1200,
+ overdriveTimer:0,
+ empAnim:0,
+ shake:0,
+ alive:true
+};
+
+const hunter={
+ active:false,
+ x:0,
+ z:16,
+ cooldown:4.0,
+ duration:0,
+ sirenTimer:0
+};
+
+let gameState="lobby";
+let lobbyAngle = 0.55;
+
+const keys={left:false,right:false,boost:false};
+const bike=createBike();
+const lobbyPad=createLobbyPad();
+const hunterMesh=createHunter();
+
+function applyBikeTheme(modeKey){
+ const cfg = DIFFICULTIES[modeKey];
+ const col = cfg.accentColor;
+ bike.userData.hubs.forEach(h => h.material.color.setHex(col));
+ bike.userData.leftNeon.material.color.setHex(col);
+ lobbyPad.userData.ringOuter.material.color.setHex(col);
+
+ const mb = $("modeHudBadge");
+ mb.innerText = cfg.label;
+ mb.style.background = cfg.badgeBg;
+ mb.style.borderColor = cfg.badgeBorder;
+ mb.style.color = cfg.badgeText;
+}
+
+function selectDifficulty(modeKey, playSound=true){
+ if(!DIFFICULTIES[modeKey]) return;
+ currentModeKey = modeKey;
+ localStorage.setItem("cybercity_selectedMode", modeKey);
+
+ document.querySelectorAll(".modeBtn").forEach(btn => {
+  btn.classList.toggle("active", btn.dataset.mode === modeKey);
+ });
+
+ $("modeDesc").innerHTML = DIFFICULTIES[modeKey].desc;
+ updateLobbyScoreUI();
+ applyBikeTheme(modeKey);
+
+ if(playSound){
+  ensureAudio();
+  sfxClick();
+ }
+}
+
+document.querySelectorAll(".modeBtn").forEach(btn => {
+ btn.addEventListener("click", () => {
+  selectDifficulty(btn.dataset.mode, true);
+ });
+});
+
+function enterLobby(){
+ gameState = "lobby";
+ player.x = 0;
+ player.z = 0;
+ player.shield = false;
+ player.overdrive = false;
+ player.empAnim = 0;
+ player.shake = 0;
+
+ resetHunter();
+
+ bike.position.set(0, 0.08, 0);
+ bike.rotation.set(0, 0, 0);
+ bike.userData.shieldBubble.visible = false;
+ bike.userData.empWave.visible = false;
+ lobbyPad.visible = true;
+ lobbyPad.position.set(0, 0, 0);
+
+ obstacles.forEach((o, i) => {
+  o.z = -55 - i * 26;
+  o.group.position.set(o.x, 0, o.z);
+  o.group.visible = true;
+ });
+
+ $("hud").style.display = "none";
+ $("controls").style.display = "none";
+ $("speedLines").style.opacity = "0";
+ $("overdriveBanner").style.opacity = "0";
+ $("message").innerText = "";
+ $("lobbyStatusTag").innerText = "GARASI NEON • LOBBY UTAMA";
+ $("modeSection").style.display = "block";
+ $("toLobbyBtn").style.display = "none";
+ $("start").innerText = "MULAI BALAPAN";
+
+ if(lastScore > 0 || getGlobalBest() > 0){
+  $("finalScore").innerText = "SKOR TERAKHIR: " + lastScore + "  |  REKOR MODE: " + bestScores[currentModeKey];
+ }else{
+  $("finalScore").innerText = "";
+ }
+
+ selectDifficulty(currentModeKey, false);
+ $("menu").style.display = "flex";
+}
+
+function syncHudBadges(){
+ const cb=$("comboBadge");
+ if(player.combo>=2 && player.comboTimer>0){
+  cb.innerText="COMBO x"+player.combo;
+  cb.style.opacity="1";
+ }else{
+  cb.style.opacity="0";
+ }
+
+ const sb=$("shieldBadge");
+ sb.style.opacity=player.shield?"1":"0";
+ bike.userData.shieldBubble.visible=player.shield;
+
+ const hb=$("hunterBadge");
+ hb.style.opacity=hunter.active?"1":"0";
+
+ const ob=$("overdriveBadge");
+ ob.style.opacity=player.overdrive?"1":"0";
+ $("overdriveBanner").style.opacity=player.overdrive?"1":"0";
+
+ const empBtn=$("empBtn");
+ if(player.energy >= EMP_COST){
+  empBtn.classList.add("ready");
+  empBtn.classList.remove("disabled");
+ }else{
+  empBtn.classList.remove("ready");
+  empBtn.classList.add("disabled");
+ }
+}
+
+function triggerEmp(){
+ if(gameState !== "playing" || player.energy < EMP_COST) return;
+ player.energy -= EMP_COST;
+ player.empAnim = 0.45;
+ player.shake = 0.25;
+ sfxEmp();
+
+ const wave = bike.userData.empWave;
+ wave.visible = true;
+ wave.scale.set(1, 1, 1);
+
+ obstacles.forEach(o => {
+  if(o.active && Math.abs(o.z - player.z) < 30){
+   o.active = false;
+   o.group.visible = false;
+   player.score += 70;
+   spawnBurst(o.x, 0.9, o.z, 0xff4bce, 10);
+  }
+ });
+
+ if(hunter.active){
+  hunter.z = player.z + 21;
+  player.score += 100;
+  spawnBurst(hunter.x, 1.0, hunter.z, 0xff4bce, 14);
+ }
+
+ saveScoreData(player.score);
+ syncHudBadges();
+}
+
+function resetHunter(){
+ const cfg = DIFFICULTIES[currentModeKey];
+ hunter.active=false;
+ hunter.x=player.x;
+ hunter.z=player.z+20;
+ hunter.cooldown=cfg.hunterCooldown;
+ hunter.duration=0;
+ hunter.sirenTimer=0;
+ hunterMesh.visible=false;
+}
+
+// ======================================
+// AUTO-SAVE SAAT KELUAR
+// ======================================
+
+window.addEventListener("beforeunload", () => {
+ if (gameState === "playing" || gameState === "paused") {
+  saveScoreData(player.score);
+ }
+});
+
+document.addEventListener("visibilitychange", () => {
+ if (document.visibilityState === "hidden") {
+  if (gameState === "playing" || gameState === "paused") {
+   saveScoreData(player.score);
+  }
+ }
+});
+
+// ======================================
+// KONTROL KEYBOARD & SENTUH
+// ======================================
+
+window.addEventListener("keydown",e=>{
+ const key=e.key.toLowerCase();
+
+ if(key==="a"||key==="arrowleft")keys.left=true;
+ if(key==="d"||key==="arrowright")keys.right=true;
+ if(key==="shift"||key===" ")keys.boost=true;
+ if(key==="e")triggerEmp();
+ if(key==="p"||key==="escape")togglePause();
+
+ if(["arrowleft","arrowright"," "].includes(key)){
+  e.preventDefault();
+ }
+});
+
+window.addEventListener("keyup",e=>{
+ const key=e.key.toLowerCase();
+ if(key==="a"||key==="arrowleft")keys.left=false;
+ if(key==="d"||key==="arrowright")keys.right=false;
+ if(key==="shift"||key===" ")keys.boost=false;
+});
+
+window.addEventListener("blur",()=>{
+ keys.left=false;
+ keys.right=false;
+ keys.boost=false;
+});
+
+document.querySelectorAll("[data-key]").forEach(button=>{
+ const key=button.dataset.key;
+
+ button.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  ensureAudio();
+  keys[key]=true;
+  button.classList.add("active");
+  try{button.setPointerCapture(e.pointerId);}catch(err){}
+ });
+
+ const release=()=>{
+  keys[key]=false;
+  button.classList.remove("active");
+ };
+
+ button.addEventListener("pointerup",release);
+ button.addEventListener("pointercancel",release);
+ button.addEventListener("lostpointercapture",release);
+});
+
+$("empBtn").addEventListener("pointerdown", e => {
+ e.preventDefault();
+ ensureAudio();
+ triggerEmp();
+});
+
+// ======================================
+// RESET, PAUSE, GAME OVER
+// ======================================
+
+function resetGame(){
+ ensureAudio();
+ const cfg = DIFFICULTIES[currentModeKey];
+
+ player.x=0;
+ player.z=0;
+ player.speed=cfg.startSpeed;
+ player.energy=100;
+ player.score=0;
+ player.distance=0;
+ player.combo=0;
+ player.comboTimer=0;
+ player.shield=cfg.startShield;
+ player.overdrive=false;
+ player.nextOverdriveScore=1200;
+ player.overdriveTimer=0;
+ player.empAnim=0;
+ player.shake=0;
+ player.alive=true;
+
+ lobbyPad.visible = false;
+ resetHunter();
+ applyBikeTheme(currentModeKey);
+
+ bike.position.set(0,0,0);
+ bike.rotation.set(0,0,0);
+ bike.userData.empWave.visible=false;
+ camera.fov=65;
+ camera.updateProjectionMatrix();
+ camera.position.set(0,5.2,9);
+ camera.lookAt(0,1.3,-10);
+
+ roadMarks.forEach((mark,i)=>{
+  mark.position.z=30-i*18;
+ });
+
+ rearrangeObstaclesForMode();
+
+ pickups.forEach((p,i)=>{
+  p.x=[-5,0,5][Math.floor(Math.random()*3)];
+  p.z=-22-i*20;
+  p.group.position.set(p.x,1.5,p.z);
+  p.group.visible=true;
+ });
+
+ shards.forEach((s,i)=>{
+  s.x=[-5,0,5][Math.floor(Math.random()*3)];
+  s.z=-36-i*34;
+  s.group.position.set(s.x,1.45,s.z);
+  s.group.visible=true;
+ });
+
+ shields.forEach((s,i)=>{
+  s.x=[-5,0,5][Math.floor(Math.random()*3)];
+  s.z=-120-i*200;
+  s.group.position.set(s.x,1.55,s.z);
+  s.group.visible=true;
+ });
+
+ buildings.forEach((b,i)=>{
+  b.z=25-Math.floor(i/2)*28-(i%2?12:0);
+  b.group.position.z=b.z;
+ });
+ streetLamps.forEach(l=>{
+  l.group.position.z=l.z;
+ });
+ rainDrops.forEach(r=>{
+  r.mesh.position.set(r.offsetX, Math.random()*22, r.offsetZ);
+ });
+
+ for(const k in keys)keys[k]=false;
+
+ $("speedLines").style.opacity="0";
+ $("message").innerText="";
+ $("finalScore").innerText="";
+ $("hudBest").innerText = bestScores[currentModeKey];
+ syncHudBadges();
+
+ gameState="playing";
+ $("menu").style.display="none";
+ $("hud").style.display="flex";
+ $("controls").style.display="flex";
+}
+
+function togglePause(){
+ if(gameState==="playing"){
+  gameState="paused";
+  saveScoreData(player.score);
+  $("speedLines").style.opacity="0";
+  $("lobbyStatusTag").innerText="GAME DIJEDA • MODE "+DIFFICULTIES[currentModeKey].label;
+  $("message").innerText="PAUSED";
+  $("modeSection").style.display="none";
+  $("finalScore").innerText="SKOR SAAT INI: "+Math.floor(player.score)+"  |  REKOR: "+bestScores[currentModeKey];
+  $("start").innerText="LANJUTKAN";
+  $("toLobbyBtn").style.display="block";
+  $("menu").style.display="flex";
+ }else if(gameState==="paused"){
+  gameState="playing";
+  $("message").innerText="";
+  $("menu").style.display="none";
+ }
+}
+
+$("start").addEventListener("click",()=>{
+ if(gameState==="paused"){
+  gameState="playing";
+  $("menu").style.display="none";
+  $("message").innerText="";
+ }else{
+  resetGame();
+ }
+});
+
+$("toLobbyBtn").addEventListener("click",()=>{
+ sfxClick();
+ enterLobby();
+});
+
+$("pause").addEventListener("click",togglePause);
+
+function gameOver(reason="GAME OVER"){
+ if(gameState!=="playing")return;
+
+ gameState="over";
+ player.alive=false;
+ player.overdrive=false;
+ player.shake=0.5;
+ sfxCrash();
+ spawnBurst(player.x,1.0,player.z,0xff175d,24);
+
+ $("speedLines").style.opacity="0";
+ $("overdriveBanner").style.opacity="0";
+ $("controls").style.display="none";
+
+ const final=Math.floor(player.score);
+ saveScoreData(final);
+
+ $("lobbyStatusTag").innerText="HASIL BALAPAN • MODE "+DIFFICULTIES[currentModeKey].label;
+ $("message").innerText=reason;
+ $("modeSection").style.display="block";
+ $("finalScore").innerText=
+  "SKOR: "+final+"  |  REKOR ("+DIFFICULTIES[currentModeKey].label+"): "+bestScores[currentModeKey];
+
+ $("start").innerText="MAIN LAGI";
+ $("toLobbyBtn").style.display="block";
+ $("menu").style.display="flex";
+}
+
+// ======================================
+// UPDATE LOBBY, PLAYER, MUSUH & OBJEK
+// ======================================
+
+function updateLobby(dt){
+ lobbyAngle += dt * 0.42;
+ const camRadius = 5.4;
+ const camX = Math.sin(lobbyAngle) * camRadius;
+ const camZ = Math.cos(lobbyAngle) * camRadius;
+
+ camera.fov = THREE.MathUtils.lerp(camera.fov, 54, Math.min(1, dt * 4));
+ camera.updateProjectionMatrix();
+ camera.position.set(camX, 2.55, camZ);
+ camera.lookAt(0, 1.05, 0);
+
+ bike.position.set(0, 0.08 + Math.sin(performance.now() * 0.004) * 0.04, 0);
+ bike.rotation.set(0, 0, 0);
+ lobbyPad.userData.ringOuter.rotation.z += dt * 0.7;
+ lobbyPad.userData.ringInner.rotation.z -= dt * 1.1;
+
+ updateRain(dt);
+}
+
+function updatePlayer(dt){
+ const cfg = DIFFICULTIES[currentModeKey];
+ let direction=0;
+ if(keys.left)direction-=1;
+ if(keys.right)direction+=1;
+
+ // Kecepatan belok tetap responsif dan presisi di segala mode
+ player.x+=direction*12.8*dt;
+ player.x=THREE.MathUtils.clamp(player.x,-7,7);
+
+ if(player.score >= player.nextOverdriveScore && !player.overdrive){
+  player.overdrive = true;
+  player.overdriveTimer = 7.0;
+  player.nextOverdriveScore += 1800;
+  sfxOverdrive();
+ }
+ if(player.overdrive){
+  player.overdriveTimer -= dt;
+  if(player.overdriveTimer <= 0){
+   player.overdrive = false;
+  }
+ }
+
+ const baseSpeed = Math.min(cfg.maxSpeed, cfg.startSpeed + player.distance * cfg.speedScale) + (player.overdrive ? 6.5 : 0);
+ const boosting = keys.boost && player.energy > 0;
+
+ if(boosting){
+  player.speed=THREE.MathUtils.lerp(player.speed, baseSpeed + 22, dt*2.6);
+  player.energy=Math.max(0, player.energy - cfg.boostDrain*dt);
+  $("speedLines").style.opacity="1";
+ }else{
+  player.speed=THREE.MathUtils.lerp(player.speed, baseSpeed, dt*1.9);
+  player.energy=Math.min(100, player.energy + cfg.energyRegen*dt);
+  $("speedLines").style.opacity=player.overdrive?"0.55":"0";
+ }
+
+ if(player.comboTimer>0){
+  player.comboTimer-=dt;
+  if(player.comboTimer<=0){
+   player.combo=0;
+  }
+ }
+
+ player.z-=player.speed*dt;
+ player.distance+=player.speed*dt;
+ const mult = Math.max(1, Math.min(6, player.combo)) * (player.overdrive ? 1.5 : 1) * cfg.scoreMult;
+ player.score+=player.speed*dt*0.55*mult;
+
+ const currentScoreInt = Math.floor(player.score);
+ if (currentScoreInt > bestScores[currentModeKey]) {
+  $("hudBest").innerText = currentScoreInt;
+ }
+
+ bike.position.x=THREE.MathUtils.lerp(bike.position.x,player.x,Math.min(1,dt*10.5));
+ bike.position.z=player.z;
+ bike.position.y=0.05+Math.sin(performance.now()*0.006)*0.035;
+
+ bike.rotation.z=THREE.MathUtils.lerp(bike.rotation.z,-direction*0.2,Math.min(1,dt*8));
+ bike.rotation.y=THREE.MathUtils.lerp(bike.rotation.y,-direction*0.09,Math.min(1,dt*8));
+ bike.userData.wheels.forEach(w=>{
+  w.rotation.x+=player.speed*dt*0.42;
+ });
+
+ if(player.shield){
+  bike.userData.shieldBubble.rotation.y+=dt*2.6;
+ }
+
+ if(player.empAnim > 0){
+  player.empAnim -= dt;
+  const wave = bike.userData.empWave;
+  const progress = 1 - Math.max(0, player.empAnim / 0.45);
+  const scale = 1 + progress * 24;
+  wave.scale.set(scale, scale, 1);
+  wave.material.opacity = Math.max(0, (1 - progress) * 0.85);
+  if(player.empAnim <= 0){
+   wave.visible = false;
+  }
+ }
+
+ $("score").innerText=currentScoreInt;
+ $("speedHud").innerText=Math.floor(player.speed);
+ $("energy").innerText=Math.floor(player.energy);
+ $("energyFill").style.width=player.energy+"%";
+ syncHudBadges();
+}
+
+function updateHunter(dt){
+ const cfg = DIFFICULTIES[currentModeKey];
+ if(!hunter.active){
+  hunter.cooldown -= dt;
+  if(hunter.cooldown <= 0 && player.distance > 55){
+   hunter.active = true;
+   hunter.duration = cfg.hunterDuration;
+   hunter.x = THREE.MathUtils.clamp(player.x + (Math.random()>0.5?4.5:-4.5), -6.5, 6.5);
+   hunter.z = player.z + 15.5;
+   hunterMesh.visible = true;
+   sfxSiren();
+   syncHudBadges();
+  }
+  return;
+ }
+
+ hunter.duration -= dt;
+ hunter.sirenTimer -= dt;
+ if(hunter.sirenTimer <= 0){
+  hunter.sirenTimer = 0.28;
+  const isRed = Math.floor(performance.now() * 0.018) % 2 === 0;
+  hunterMesh.userData.beacon.material.color.setHex(isRed ? 0xff0044 : 0x00eaff);
+ }
+
+ const steerDiff = player.x - hunter.x;
+ const maxLateral = boostingCheck() ? 6.5 : (currentModeKey === "hard" ? 11.4 : 9.8);
+ hunter.x += THREE.MathUtils.clamp(steerDiff * cfg.hunterSteer, -maxLateral, maxLateral) * dt;
+ hunter.x = THREE.MathUtils.clamp(hunter.x, -7, 7);
+
+ // Pengejar menempel lebih dekat saat tidak boost, dengan jarak wajar agar masih bisa dipancing
+ const desiredZ = boostingCheck() ? player.z + 14.5 : player.z + (currentModeKey === "hard" ? 2.45 : 2.75);
+ hunter.z = THREE.MathUtils.lerp(hunter.z, desiredZ, Math.min(1, dt * 3.0));
+
+ hunterMesh.position.set(hunter.x, 0.04, hunter.z);
+ hunterMesh.rotation.z = THREE.MathUtils.clamp(-steerDiff * 0.16, -0.25, 0.25);
+ hunterMesh.userData.wheels.forEach(w => {
+  w.rotation.x += (player.speed + 12) * dt * 0.45;
+ });
+
+ if(Math.abs(hunter.z - player.z) < 2.35 && Math.abs(hunter.x - player.x) < 1.65){
+  if(player.shield){
+   player.shield = false;
+   player.shake = 0.28;
+   player.score += Math.round(200 * cfg.scoreMult);
+   saveScoreData(player.score);
+   sfxSmash();
+   spawnBurst(hunter.x, 1.0, hunter.z, 0xff1e42, 18);
+   resetHunter();
+   hunter.cooldown = cfg.hunterCooldown + 2.0;
+   syncHudBadges();
+  }else{
+   gameOver("TERTANGKAP PENGEJAR!");
+   return;
+  }
+ }
+
+ if(hunter.duration <= 0){
+  resetHunter();
+  hunter.cooldown = cfg.hunterCooldown + 1.5;
+  syncHudBadges();
+ }
+}
+
+function boostingCheck(){
+ return keys.boost && player.energy > 0;
+}
+
+function updateObjects(dt){
+ const cfg = DIFFICULTIES[currentModeKey];
+
+ roadMarks.forEach(mark=>{
+  if(mark.position.z>player.z+18){
+   mark.position.z-=3000;
+  }
+ });
+
+ obstacles.forEach(o=>{
+  if(o.z>player.z+12){
+   o.z=player.z-520-Math.random()*95;
+   o.baseX=[-5,0,5][Math.floor(Math.random()*3)];
+   o.moving=Math.random() < cfg.movingChance;
+   o.phase=Math.random()*Math.PI*2;
+   o.active=true;
+   o.group.visible=true;
+  }
+
+  if(o.moving && o.active){
+   o.phase+=dt*cfg.moveSpeed;
+   o.x=THREE.MathUtils.clamp(o.baseX + Math.sin(o.phase)*cfg.moveAmp, -6.5, 6.5);
+  }else if(!o.moving){
+   o.x=o.baseX;
+  }
+
+  o.group.position.set(o.x,0,o.z);
+
+  if(o.active && Math.abs(o.z-player.z)<2.3 && Math.abs(o.x-player.x)<1.68){
+   if(player.shield){
+    player.shield=false;
+    o.active=false;
+    o.group.visible=false;
+    player.shake=0.22;
+    player.score+=Math.round(150 * cfg.scoreMult);
+    saveScoreData(player.score);
+    sfxSmash();
+    spawnBurst(o.x,0.9,o.z,0x00ffa6,14);
+    syncHudBadges();
+   }else{
+    gameOver("TABRAK RINTANGAN!");
+   }
+  }
+ });
+
+ pickups.forEach(p=>{
+  p.group.rotation.y+=dt*2.5;
+  p.group.rotation.x+=dt*1.1;
+
+  if(p.z>player.z+12){
+   p.z=player.z-440-Math.random()*130;
+   p.x=[-5,0,5][Math.floor(Math.random()*3)];
+   p.group.visible=true;
+  }
+
+  p.group.position.set(
+   p.x,
+   1.5+Math.sin(performance.now()*0.003+p.z)*0.15,
+   p.z
+  );
+
+  if(p.group.visible && Math.abs(p.z-player.z)<2 && Math.abs(p.x-player.x)<1.7){
+   p.group.visible=false;
+   player.combo = Math.min(6, player.combo + 1);
+   player.comboTimer = cfg.comboWindow;
+   player.score += Math.round(100 * player.combo * cfg.scoreMult);
+   player.energy = Math.min(100, player.energy + 11);
+   saveScoreData(player.score);
+   sfxPickup(player.combo);
+   spawnBurst(p.x,1.5,p.z,0x00f6ff,8);
+   syncHudBadges();
+  }
+ });
+
+ shards.forEach(s=>{
+  s.group.rotation.y+=dt*3.6;
+
+  if(s.z>player.z+12){
+   s.z=player.z-460-Math.random()*140;
+   s.x=[-5,0,5][Math.floor(Math.random()*3)];
+   s.group.visible=true;
+  }
+
+  s.group.position.set(
+   s.x,
+   1.45+Math.sin(performance.now()*0.005+s.z)*0.14,
+   s.z
+  );
+
+  if(s.group.visible && Math.abs(s.z-player.z)<1.9 && Math.abs(s.x-player.x)<1.65){
+   s.group.visible=false;
+   player.combo = Math.min(6, player.combo + 1);
+   player.comboTimer = cfg.comboWindow;
+   player.score += Math.round(120 * Math.max(1, player.combo) * cfg.scoreMult);
+   player.energy = Math.min(100, player.energy + 5);
+   saveScoreData(player.score);
+   sfxPickup(player.combo + 1);
+   spawnBurst(s.x,1.45,s.z,0xffdc43,7);
+   syncHudBadges();
+  }
+ });
+
+ shields.forEach(s=>{
+  s.group.rotation.y+=dt*2.2;
+  s.halo.rotation.x+=dt*1.8;
+
+  if(s.z>player.z+12){
+   s.z=player.z-680-Math.random()*240;
+   s.x=[-5,0,5][Math.floor(Math.random()*3)];
+   s.group.visible=true;
+  }
+
+  s.group.position.set(
+   s.x,
+   1.55+Math.sin(performance.now()*0.004+s.z)*0.18,
+   s.z
+  );
+
+  if(s.group.visible && Math.abs(s.z-player.z)<2.1 && Math.abs(s.x-player.x)<1.75){
+   s.group.visible=false;
+   player.shield=true;
+   player.score+=Math.round(75 * cfg.scoreMult);
+   saveScoreData(player.score);
+   sfxShield();
+   spawnBurst(s.x,1.55,s.z,0x00ffa6,10);
+   syncHudBadges();
+  }
+ });
+
+ buildings.forEach(b=>{
+  if(b.z>player.z+45){
+   b.z=player.z-500-Math.random()*60;
+   b.group.position.z=b.z;
+  }
+ });
+
+ streetLamps.forEach(l=>{
+  if(l.group.position.z>player.z+25){
+   l.group.position.z=player.z-500-Math.random()*40;
+  }
+ });
+}
+
+// ======================================
+// KAMERA + SHAKE + FOV
+// ======================================
+
+function updateCamera(dt){
+ const targetFov = boostingCheck() ? 75 : (player.overdrive ? 70 : 65);
+ if(Math.abs(camera.fov - targetFov) > 0.05){
+  camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, Math.min(1, dt*6));
+  camera.updateProjectionMatrix();
+ }
+
+ let shakeX=0, shakeY=0;
+ if(player.shake>0){
+  player.shake=Math.max(0, player.shake-dt);
+  shakeX=(Math.random()-0.5)*player.shake*1.7;
+  shakeY=(Math.random()-0.5)*player.shake*1.3;
+ }
+
+ const targetX=player.x*0.35;
+ camera.position.x=THREE.MathUtils.lerp(camera.position.x,targetX,Math.min(1,dt*3)) + shakeX;
+ camera.position.y=THREE.MathUtils.lerp(camera.position.y,5.2,Math.min(1,dt*3)) + shakeY;
+ camera.position.z=THREE.MathUtils.lerp(camera.position.z,player.z+9,Math.min(1,dt*5));
+
+ camera.lookAt(player.x*0.4,1.3,player.z-10);
+}
+
+// ======================================
+// LOOP ANIMASI
+// ======================================
+
+const clock=new THREE.Clock();
+
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),0.04);
+
+ if(gameState==="lobby"){
+  updateLobby(dt);
+ }else if(gameState==="playing"){
+  updatePlayer(dt);
+  if(gameState==="playing"){
+   updateHunter(dt);
+  }
+  if(gameState==="playing"){
+   updateObjects(dt);
+   updateCamera(dt);
+   updateRain(dt);
+  }
+ }else if(player.shake>0){
+  updateCamera(dt);
+ }
+
+ updateParticles(dt);
+ renderer.render(scene,camera);
+}
+
+window.addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+});
+
+try{
+ createLevel();
+ enterLobby();
+ animate();
+}catch(error){
+ console.error(error);
+ $("message").innerText="TERJADI ERROR";
+ $("finalScore").innerText=error.message;
+ $("menu").style.display="flex";
+}
+</script>
+
+<!-- ===================================================================== -->
+<!-- TAMBAHAN RINGAN ANTI-LAG: 1 LOOP TUNGGAL, PIXEL RATIO 1 & BGM HEMAT  -->
+<!-- ===================================================================== -->
+<style>
+.panel, .card {
+ backdrop-filter: none !important;
+ -webkit-backdrop-filter: none !important;
+}
+#cyberVignetteOverlay, #lightningFlash {
+ display: none !important;
+}
+</style>
+
+<script>
+(function(){
+ "use strict";
+ if (typeof THREE === "undefined" || typeof renderer === "undefined" || typeof bike === "undefined") return;
+
+ // Turunkan pixel ratio ke 1 agar GPU tidak bekerja ganda pada layar beresolusi tinggi
+ renderer.setPixelRatio(1);
+ renderer.setSize(innerWidth, innerHeight);
+ window.addEventListener("resize", function(){
+  renderer.setPixelRatio(1);
+  renderer.setSize(innerWidth, innerHeight);
+ }, { passive: true });
+
+ // Cakrawala neon ringan tanpa efek berat
+ const moon = new THREE.Mesh(
+  new THREE.CircleGeometry(28, 24),
+  new THREE.MeshBasicMaterial({ color: 0xff26b9, transparent: true, opacity: 0.22, fog: false })
+ );
+ moon.position.set(0, 44, -260);
+ scene.add(moon);
+
+ // Musik latar synthwave super ringan (1 oscillator periodik)
+ let bgmStep = 0;
+ let bgmTimer = 0;
+ const bassNotes = [55, 55, 65.41, 73.42, 49, 49, 65.41, 82.41];
+
+ function tickLightBgm(dt){
+  if (typeof soundEnabled === "undefined" || !soundEnabled || typeof audioCtx === "undefined" || !audioCtx) return;
+  if (audioCtx.state !== "running") return;
+  const interval = (typeof gameState !== "undefined" && gameState === "playing") ? 0.22 : 0.28;
+  bgmTimer += dt;
+  if (bgmTimer < interval) return;
+  bgmTimer = 0;
+
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(bassNotes[bgmStep % bassNotes.length], now);
+  gain.gain.setValueAtTime(0.02, now);
+  gain.gain.exponentialRampToValueAtTime(0.0005, now + interval * 0.85);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + interval * 0.9);
+  bgmStep++;
+ }
+
+ // Hook ke updateCamera yang sudah dipanggil 1x per frame di loop utama animate()
+ if (typeof updateCamera === "function") {
+  const originalUpdateCamera = updateCamera;
+  updateCamera = function(dt){
+   originalUpdateCamera(dt);
+   if (typeof player !== "undefined") {
+    moon.position.z = player.z - 260;
+   }
+   tickLightBgm(dt);
+  };
+ }
+
+ // Update ringan saat di lobby tanpa membuat loop rAF kedua
+ if (typeof updateLobby === "function") {
+  const originalUpdateLobby = updateLobby;
+  updateLobby = function(dt){
+   originalUpdateLobby(dt);
+   moon.position.z = -260;
+   tickLightBgm(dt);
+  };
+ }
+})();
+</script>
+
+</body>
+</html>
